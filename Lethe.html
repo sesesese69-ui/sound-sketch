@@ -3,10 +3,14 @@
 <style>
 :root{color-scheme:dark;--bg:#15171c;--panel:#232831;--mint:#b8e2d0;--muted:#a2aab7}*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:#eee;max-width:650px;margin:24px auto;padding:18px;line-height:1.55}h1{font-size:32px;margin:0 0 3px}h2{font-size:19px;margin:0 0 12px}p{margin:10px 0}small,.muted{color:var(--muted);font-size:13px}button,input,select{font:inherit}button{margin:5px 3px 5px 0;padding:12px 16px;border-radius:10px;background:var(--mint);border:0;color:#152421;font-weight:650;cursor:pointer}button.secondary{background:#39424f;color:#f0f2f5}button:disabled{opacity:.35;cursor:default}input[type=file]{max-width:100%;font-size:14px;margin:5px 0}.panel{background:var(--panel);padding:17px;border-radius:16px;margin:16px 0}.line{border-top:1px solid #3b424c;padding:12px 0}.line:first-child{border:0}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.tag{font-size:11px;color:#d5e8dc;border:1px solid #52675d;padding:2px 7px;border-radius:6px;white-space:nowrap}.value{font-size:20px;font-weight:600;margin:4px 0}.note{font-size:13px;color:var(--muted)}.meter{height:6px;background:#434a54;border-radius:5px;overflow:hidden;margin:5px 0 10px}.meter i{display:block;height:100%;background:var(--mint)}canvas{width:100%;height:75px;display:block;background:#171b21;border-radius:8px;margin-top:8px}#status,#dryStatus{overflow-wrap:anywhere}.warn{color:#f0cf9b}.hidden{display:none}a{color:var(--mint)}details{margin-top:12px}#recMeter{height:12px;margin:6px 0}#recLevel{font-variant-numeric:tabular-nums}#gainSlider,#inputGain{width:100%;accent-color:var(--mint)}
 </style></head><body>
-<h1>Lethe</h1><small>Ver.8</small><p class="muted">録音した音から、使われていそうなエフェクトと設定を推定。</p>
+<h1>Lethe</h1><small>Ver.10 ｜ 逆残響対応</small><p class="muted">録音した音から、使われていそうなエフェクトと設定を推定。</p>
 <section class="panel"><h2>参照する音</h2><button id="rec">録音開始</button><button id="stop" class="secondary" disabled>録音停止</button><div class="row"><span class="muted">入力ピーク（補正前）</span><span id="recLevel" class="muted">— dBFS</span></div><div id="recMeter" class="meter"><i id="recBar" style="width:0%"></i></div><label for="inputGain" class="row"><span>録音ゲイン</span><span id="inputGainValue">+6 dB</span></label><input id="inputGain" type="range" min="0" max="24" step="1" value="6"><p class="muted" id="inputGainNote">録音後にデジタル増幅（音割れを防ぐため自動で上限を調整）。</p><p class="muted">または音声ファイル（WAV・MP3・M4Aなど）</p><input id="file" type="file"><p id="status" aria-live="polite">曲や単音を録音・選択。曲は全体から最大8区間を抽出して解析します。</p><canvas id="wave" width="600" height="112"></canvas><button id="original" class="secondary" disabled>▶ 元の音</button><button id="analyze" disabled>音を解析する</button><audio id="refPlayer" controls preload="metadata" style="display:none;width:100%;margin-top:10px"></audio><div id="gainBox" class="hidden"><label for="gainSlider" class="row"><span>試聴音量補正</span><span id="gainValue">+20 dB</span></label><input id="gainSlider" type="range" min="0" max="20" step="1" value="20"><p id="gainActual" class="muted"></p></div><p id="playState" aria-live="polite" class="muted"></p></section>
 <section class="panel"><h2>解析結果</h2><div id="result" aria-live="polite" class="muted">まだ解析していません。</div><div id="more" class="hidden"><details><summary>計測データ</summary><div id="metrics"></div></details><button id="save" class="secondary">AUv3設計候補を保存</button></div></section>
-<section class="panel"><h2>音作りを試す</h2><p class="muted">内蔵の試聴用単音ですぐ試せます。自分のクリーン音は一度登録すれば、この端末の同じブラウザで次回から自動で読み込みます。</p><button id="chooseDry" class="secondary">自分の音を登録・変更</button><input id="dryFile" type="file" hidden><button id="clearDry" class="secondary" disabled>登録音を削除</button><p id="dryStatus" class="muted" aria-live="polite">内蔵テスト音（合成単音）</p><button id="dryPreview" class="secondary">▶ クリーン音</button><button id="real" disabled>▶ 再現を試す</button><button id="wild" disabled class="secondary">▶ 冒険を試す</button><button id="halt" class="secondary">停止</button><audio controls hidden playsinline id="demo" style="width:100%;margin-top:10px"></audio><p class="muted">試聴は先頭15秒まで。再現は推定候補を使った近似で、冒険は大胆なアレンジです。</p></section>
+<section class="panel"><h2>音作りを試す</h2><p class="muted">内蔵の試聴用単音ですぐ試せます。自分のクリーン音は一度登録すれば、この端末の同じブラウザで次回から自動で読み込みます。</p><button id="chooseDry" class="secondary">自分の音を登録・変更</button><input id="dryFile" type="file" hidden><button id="clearDry" class="secondary" disabled>登録音を削除</button><p id="dryStatus" class="muted" aria-live="polite">内蔵テスト音（合成単音）</p><div style="padding:14px;border:1px solid #7777;border-radius:12px;margin:12px 0">
+<label>逆残響の試聴　<select id="revMode" style="font-size:16px;padding:8px;border-radius:8px"><option value="auto">自動判定</option><option value="only">リバースのみ</option><option value="off">オフ</option></select></label>
+<p id="revInfo" class="muted" aria-live="polite">解析後に「再現を試す」で確認できます。</p>
+<label>膨らむ時間（0.05〜10秒）　<output id="riseText">0.90 秒</output><input style="display:block;width:100%" type="range" id="rise" min="0.05" max="10" step="0.01" value="0.9"></label>
+<label>残響の割合　<output id="mixText">65%</output><input style="display:block;width:100%" type="range" id="wetRev" min="0" max="100" value="65"></label></div><button id="dryPreview" class="secondary">▶ クリーン音</button><button id="real" disabled>▶ 再現を試す</button><button id="wild" disabled class="secondary">▶ 冒険を試す</button><button id="halt" class="secondary">停止</button><audio controls hidden playsinline id="demo" style="width:100%;margin-top:10px"></audio><p class="muted">試聴は先頭15秒まで。再現は推定候補を使った近似で、冒険は大胆なアレンジです。</p></section>
 <p class="muted">信号解析による推定版（AI楽器分離は未実装）。楽器ごとのエフェクト、機種名、実際のノブ位置の断定はできません。環境音や音楽全体、演奏の繰り返しをエフェクトと誤認することがあります。録音・解析は端末内で行います。</p>
 <script>
 'use strict';
@@ -17,6 +21,17 @@ function detectEcho(x,rate){if(x.length<rate*1.3)return null;let y=new Float64Ar
 let hits=0,segments=0;for(let start=0;start+p.i+rate*.3<y.length;start+=Math.round(rate*.5)){let stop=Math.min(start+Math.round(rate*.5),y.length-p.i),a=0,b=0,c=0;for(let i=start;i<stop;i++){let u=y[i],v=y[i+p.i];a+=u*v;b+=u*u;c+=v*v}if(b>1e-5&&c>1e-5){segments++;if(a/Math.sqrt(b*c)>.15)hits++}}let harmonic=p.i*2<max?ac(p.i*2):0;let near=peaks.filter(q=>q.i!==p.i&&Math.abs(q.i-p.i)<rate*.055&&q.v>p.v*.8).length;
 if(near>5||segments<2||hits/segments<.25)return null;
 return {ms:round(1000*p.i/rate),corr:round(p.v,2),support:round(hits/segments,2),repeat:round(harmonic,2),feedback: harmonic>.05?round(clamp(harmonic/p.v,.05,.7)*100):null,strength:p.v>.3&&hits/segments>.5?'比較的強い':'弱い候補'};}
+function smoothPulse(env,lag){
+ // Reject isolated attacks and beats separated by silence.
+ let ok=0,n=0;
+ for(let i=0;i+lag<=env.length;i+=lag){
+  let cycle=env.slice(i,i+lag),lo=Math.min(...cycle),hi=Math.max(...cycle);
+  let jump=Math.max(...cycle.map((v,j)=>Math.abs(v-cycle[(j+1)%lag])));
+  if(lo>.075*hi&&hi-lo>.1*hi&&jump<Math.min(.66,4.6/lag)*(hi-lo))ok++;
+  n++;
+ }
+ return ok>=4&&ok>=n*.72;
+}
 function analyzeSignal(raw,sr){
 let max=Math.min(raw.length,Math.round(sr*15)),sum=0,peak=0,clip=0;for(let i=0;i<max;i++){let v=raw[i];sum+=v*v;peak=Math.max(peak,Math.abs(v));if(Math.abs(v)>=.985)clip++}let rms=Math.sqrt(sum/Math.max(1,max));if(rms<.0004)throw Error('音が小さすぎます。マイクに近づけて録り直してください。');
 let d=Math.max(1,Math.round(sr/8000)),rate=sr/d,x=new Float32Array(Math.floor(max/d));for(let i=0;i<x.length;i++){let s=0;for(let j=0;j<d;j++)s+=raw[i*d+j];x[i]=s/d}
@@ -24,7 +39,7 @@ let echo=detectEcho(x,rate);
 let hop=Math.max(1,Math.round(sr*.02)),env=[];for(let i=0;i+hop<=max;i+=hop){let z=0;for(let j=0;j<hop;j++)z+=raw[i+j]*raw[i+j];env.push(Math.sqrt(z/hop))}let top=Math.max(...env),tails=[];for(let i=2;i<env.length-16;i++){if(env[i]<top*.09||env[i]<env[i-1]*1.5||env[i]<env[i+1])continue;let a=[],last=env[i];for(let j=i+1;j<Math.min(i+61,env.length);j++){let v=env[j];if(v>last*1.40&&v>env[i]*.12)break;if(v<Math.max(rms*.018,.0001))break;a.push({t:(j-i)*.02,y:db(v/env[i])});last=v}if(a.length<9)continue;let n=a.length,mx=a.reduce((s,v)=>s+v.t,0)/n,my=a.reduce((s,v)=>s+v.y,0)/n,xy=0,xx=0,yy=0;for(let v of a){xy+=(v.t-mx)*(v.y-my);xx+=(v.t-mx)**2;yy+=(v.y-my)**2}let slope=xy/xx,r2=xy*xy/Math.max(1e-9,xx*yy);if(slope<-10&&r2>.79&&my<-6&&a[n-1].y<-15)tails.push(-60/slope);i+=a.length}tails.sort((a,b)=>a-b);let decay=tails.length>=2?round(tails[Math.floor(tails.length/2)],2):null;
 let size=2048,band=[0,0,0,0,0],edges=[150,500,2000,5000,Infinity],frames=0;for(let start=0;start+size<=max;start+=size*3){let re=new Float64Array(size),im=new Float64Array(size);for(let i=0;i<size;i++)re[i]=raw[start+i]*(.5-.5*Math.cos(2*Math.PI*i/(size-1)));fft(re,im);for(let k=1;k<size/2;k++){let f=k*sr/size,idx=edges.findIndex(v=>f<v);band[idx]+=re[k]**2+im[k]**2}frames++}let total=band.reduce((a,b)=>a+b,0)||1;band=band.map(v=>round(v/total*100));
 let flat=0,nonzero=0;for(let i=2;i<max;i++)if(Math.abs(raw[i])>.15){nonzero++;if(Math.abs(raw[i]-raw[i-1])<.00015&&Math.abs(raw[i-1]-raw[i-2])<.00015)flat++}
-let mod=null,ea=new Float64Array(env.length);let mean=env.reduce((s,v)=>s+v,0)/Math.max(1,env.length);for(let i=0;i<env.length;i++)ea[i]=env[i]-mean;if(env.length>=150&&Math.max(...env)-Math.min(...env)>mean*.09){let ac=autocorr(ea),best=0,lag=0;for(let j=6;j<Math.min(100,env.length/3);j++){let v=ac(j);if(v>best+.045&&v>ac(j-1)&&v>=ac(j+1)){best=v;lag=j}}if(best>.5&&lag&&ac(lag*2)>.25)mod={hz:round(50/lag,2),corr:round(best,2)}}
+let mod=null,ea=new Float64Array(env.length);let mean=env.reduce((s,v)=>s+v,0)/Math.max(1,env.length);for(let i=0;i<env.length;i++)ea[i]=env[i]-mean;if(env.length>=150&&Math.max(...env)-Math.min(...env)>mean*.09){let ac=autocorr(ea),best=0,lag=0;for(let j=6;j<Math.min(100,env.length/3);j++){let v=ac(j);if(v>best+.045&&v>ac(j-1)&&v>=ac(j+1)){best=v;lag=j}}if(best>.68&&lag&&lag*5<=env.length&&ac(lag*2)>.52&&ac(lag*3)>.42&&smoothPulse(env,lag))mod={hz:round(50/lag,2),corr:round(best,2)}}
 return {seconds:round(max/sr,1),rmsDb:round(db(rms),1),peakDb:round(db(peak),1),crest:round(db(peak/rms),1),clipPct:round(clip/max*100,3),flatPct:round(flat/Math.max(1,nonzero)*100,2),echo,decay,tailCount:tails.length,bands:band,mod};
 }
 let ctx,buffer,dryBuffer,stream,recorder,chunks=[],metrics,settings,active=[],nodes=[],timer,refURL=null,cacheDB,registrationEpoch=0,storedDry=false,playingMode=null,monitorSource,monitorAnalyser,monitorFrame,monitorHold=0;
@@ -94,13 +109,13 @@ function pitchVibrato(rows,step){
  }return result
 }
 // Look for a moving short-copy correlation, not a fixed musical fundamental.
-function modulatedCopies(x,sr){
+function modulatedCopies(x,sr,fast=false){
  let stride=Math.max(1,Math.round(sr/12000)),rate=sr/stride,n=Math.floor(x.length/stride),y=new Float64Array(n),prev=0;
  for(let i=0;i<n;i++){let v=0;for(let j=0;j<stride;j++)v+=x[i*stride+j];v/=stride;y[i]=v-prev*.92;prev=v}
- let len=Math.round(rate*.12),hop=Math.round(rate*.06),short=[],long=[];
+ let len=Math.round(rate*(fast ? .048:.12)),hop=Math.round(rate*(fast ? .024:.06)),short=[],long=[];
  for(let start=0;start+len<n;start+=hop){
   let a=y.subarray(start,start+len),e=0;for(let v of a)e+=v*v;if(e/len<1e-8)continue;
-  let ac=autocorr(a),min=Math.max(3,Math.round(rate*.0008)),max=Math.round(rate*.034),best=0,lag=0,periodic=0;
+  let ac=autocorr(a),min=Math.max(3,Math.round(rate*.0008)),max=Math.round(rate*(fast ? .007:.034)),best=0,lag=0,periodic=0;
   for(let j=min;j<=max;j++){let v=ac(j);if(v>best&&v>ac(j-1)&&v>=ac(j+1)){best=v;lag=j}}
   if(!lag||best<.23||best>.79)continue;
   if(lag*2<len/2)periodic=ac(lag*2);
@@ -115,7 +130,25 @@ function modulatedCopies(x,sr){
   let lo=Math.min(...p),hi=Math.max(...p),depth=round((hi-lo)/2,2);
   return {count:p.length,range:[round(lo,2),round(hi,2)],depth,typical:median(p),active:depth>=.14};
  }
- return {chorus:track(long),flanger:track(short)}
+ if(!fast)return {chorus:track(long),flanger:modulatedCopies(x,sr,true).flanger};let flanger=track(short);
+ // Require a continuous excursion and return, not scattered short reflections.
+ let turn=false,run=[];
+ for(let v of short){
+  let prev=run.at(-1);
+  if(prev&&(v.t-prev.t>.135||Math.abs(v.ms-prev.ms)>.55))run=[];
+  run.push(v);
+  if(run.length<12)continue;
+  let path=run.map(a=>a.ms);
+  for(let i=4;i<path.length-4;i++){
+   let up=path[i]-path[0],down=path[i]-path.at(-1);
+   if(up*down<=0||Math.min(Math.abs(up),Math.abs(down))<.36)continue;
+   let travel=path.slice(1).reduce((s,v,j)=>s+Math.abs(v-path[j]),0);
+   if(travel<1.55*(Math.abs(up)+Math.abs(down))){turn=true;break}
+  }
+  if(turn)break;
+ }
+ flanger.active=flanger.active&&turn;
+ return {chorus:track(long),flanger}
 }
 function collectMotion(out,key){
  let v=out.map(x=>x.copies[key]).filter(x=>x.active).sort((a,b)=>b.count-a.count),best=v[0];
@@ -166,6 +199,14 @@ function spectrumMotion(x,sr){
     let middle=median(f.slice(Math.floor(len/3),Math.ceil(len*2/3))),travel=Math.abs(middle-head)+Math.abs(tail-middle);
     let pitchRange=Math.abs(Math.log2(Math.max(1,median(p.slice(-Math.ceil(len/3))))/Math.max(1,median(p.slice(0,Math.ceil(len/3))))));
     let rd=median(r.slice(-Math.ceil(len/3)))-median(r.slice(0,Math.ceil(len/3)));
+    // Reject abrupt switches between two stationary partials.
+    let path=r.map((_,j)=>median(r.slice(Math.max(0,j-1),j+2)));
+    let moves=path.slice(1).map((v,j)=>(v-path[j])*Math.sign(diff));
+    if(new Set(path).size<3||moves.some(d=>d>.86||d<-.43))continue;
+    if(!path.some(v=>v>Math.min(path[0],path.at(-1))+.2&&v<Math.max(path[0],path.at(-1))-.2))continue;
+    let trace=f.map((_,j)=>median(f.slice(Math.max(0,j-1),j+2)));
+    let delta=trace.slice(1).map((v,j)=>(v-trace[j])*Math.sign(diff));
+    if(Math.max(...delta)>.6*Math.abs(diff)||delta.filter(d=>d>.02).length<3)continue;
     if(Math.abs(diff)>.40&&Math.abs(diff)/Math.max(.001,travel)>.90&&pitchRange<.12&&Math.abs(rd)>=.4&&Math.sign(rd)===Math.sign(diff)&&median(part.map(v=>v.prom))>2.0)
       sweeps.push({lo:Math.round(2**Math.min(head,tail)),hi:Math.round(2**Math.max(head,tail)),span:Math.abs(diff),direction:Math.sign(diff),time:i*step,seconds:round(len*step,2)});
   }
@@ -186,6 +227,60 @@ function shortRepeats(x,sr){
   }
   return {checked,hits};
 }
+// Look for a sustained rise followed by a much faster release.
+// Use smoothed 2 or 10 ms RMS frames, independent of the ordinary decay estimate.
+function reverseSwells(x,sr,start,fast=false){
+  const step=Math.round(sr/(fast?500:100)), len=Math.floor(x.length/step), env=[], hits=[];
+  for(let i=0;i<len;i++){
+    let e=0;
+    for(let j=i*step;j<(i+1)*step;j++)e+=x[j]*x[j];
+    env.push(db(Math.sqrt(e/step)));
+  }
+  const level=env.map((v,i)=>median(env.slice(Math.max(0,i-2),i+3)));
+  const floor=Math.max(-74,Math.max(...level)-40);
+  const widths=fast?[19,21,23,25,30,35,40,45,50,55,60,65,70,75,80,90,100]:[15,18,20,22,25,28,32,36,40,45,50,56,64,70,80,90,100,112,128,145,160,180,200,210,225,250,280,300,320,360,400,450,500,560,600,650,700,750,800,850,900,950,1000];
+  for(let p=15;p<len-9;p++){
+    const peak=level[p];
+    if(peak<floor+10||peak<Math.max(...level.slice(p-4,p+5))||level[p+1]===peak)continue;
+    let best=null;
+    for(let width of widths){
+      if(width>p)break;
+      const end=p+Math.max(7,Math.min(35,Math.round(width*.36)));
+      if(end+2>=len)break;
+      const drop=peak-median(level.slice(end-2,end+3));
+      if(drop<7)continue;
+      let bins=[];
+      for(let j=0;j<7;j++){
+        const a=p-width+Math.floor(width*j/7),b=p-width+Math.floor(width*(j+1)/7);
+        bins.push(Math.max(floor,median(level.slice(a,b))));
+      }
+      const rise=bins[6]-bins[0];
+      if(bins[0]<=floor||rise<8||bins[6]<peak-4||bins[3]<bins[0]+rise*.2||bins[3]>bins[0]+rise*.84)continue;
+      const diffs=bins.slice(1).map((v,i)=>v-bins[i]);
+      if(diffs.filter(v=>v>.45).length<4||Math.min(...diffs)<-2||Math.max(...diffs)>rise*.53)continue;
+      best={peakSeconds:round(start+p*step/sr,2),riseSeconds:Math.max(.05,round(width*step/sr,2)),riseDb:round(rise,1),dropDb:round(drop,1)};
+    }
+    if(best){hits.push(best);p+=9}
+  }
+  return hits;
+}
+function summarizeSwells(out){
+  const hits=[];
+  for(const h of out.flatMap(v=>v.swells).sort((a,b)=>a.peakSeconds-b.peakSeconds)){
+    let prev=hits.at(-1);
+    if(!prev||h.peakSeconds-prev.peakSeconds>Math.min(.14,.55*Math.max(h.riseSeconds,prev.riseSeconds)))hits.push(h);
+    else if(h.riseSeconds>prev.riseSeconds)hits[hits.length-1]=h;
+  }
+  const typical=hits.length?median(hits.map(v=>v.riseSeconds)):null;
+  return {candidate:!!hits.length,count:hits.length,riseSeconds:typical===null?null:round(typical,2),
+    repeated:hits.filter(h=>Math.abs(h.riseSeconds-typical)<=typical*.32).length>=2,examples:hits.slice(0,8)};
+}
+function reverseCard(r){
+  return line('リバースリバーブ',r.repeated?'候補（複数回）':r.candidate?'弱い候補':'判定保留',
+    r.candidate?'膨らむ時間の目安 約 '+r.riseSeconds+' 秒':'明確な膨らみと急な減衰なし',
+    r.candidate?'音量が徐々に上がり、短時間で下がる形を '+r.count+' 箇所で検出。最初のピークは約 '+r.examples[0].peakSeconds+' 秒。逆再生や音量奏法でも似た形になります。自動判定では再現に逆残響を適用します。':'探索範囲は0.05〜10秒。短い単音を、余韻が消えるまで間を空けて数回録ると判定しやすくなります。');
+}
+
 function analyzeMixed(b){
   let sr=b.sampleRate,n=b.length,span=Math.min(n,Math.round(sr*5)),last=Math.max(0,n-span),
       count=Math.min(8,Math.max(1,Math.ceil(n/(sr*5)))),positions=Array.from({length:count},(_,i)=>count===1?0:Math.round(last*i/(count-1))),out=[];
@@ -193,7 +288,7 @@ function analyzeMixed(b){
     // Choose the louder channel for this window; stereo cancellation should not erase features.
     let channel=0;if(b.numberOfChannels>1){let e=[0,0];for(let j=0;j<2;j++){let a=b.getChannelData(j);for(let i=start;i<start+span;i+=16)e[j]+=a[i]*a[i]}if(e[1]>e[0])channel=1}
     let x=b.getChannelData(channel).subarray(start,start+span);
-    try{let basic=analyzeSignal(x,sr),spectral=spectrumMotion(x,sr),glitch=shortRepeats(x,sr),tails=residualTails(x,sr),copies=modulatedCopies(x,sr);out.push({start:round(start/sr,2),basic,spectral,glitch,tails,copies})}catch(e){if(!String(e.message).includes('小さすぎ'))throw e}
+    try{let basic=analyzeSignal(x,sr),spectral=spectrumMotion(x,sr),glitch=shortRepeats(x,sr),tails=residualTails(x,sr),copies=modulatedCopies(x,sr);out.push({start:round(start/sr,2),basic,spectral,glitch,tails,copies,swells:[...reverseSwells(x,sr,start/sr,true),...reverseSwells(b.getChannelData(channel).subarray(Math.max(0,start-11*sr),Math.min(n,start+span+11*sr)),sr,Math.max(0,start-11*sr)/sr)]})}catch(e){if(!String(e.message).includes('小さすぎ'))throw e}
   }
   if(!out.length)throw Error('音が小さすぎます。録音ゲインを上げて試してください。');
   let bs=out.map(v=>v.basic),base={...bs[0]},echo=bs.map(v=>v.echo).filter(Boolean).sort((a,b)=>b.corr-a.corr)[0]||null;
@@ -206,11 +301,32 @@ function analyzeMixed(b){
   base.seconds=round(span*out.length/sr,1);
   let frames=out.reduce((s,v)=>s+v.spectral.frames,0),richFrames=out.reduce((s,v)=>s+v.spectral.richFrames,0);
   let sweeps=out.flatMap(v=>v.spectral.sweeps.map(s=>({...s,start:v.start}))),hits=out.flatMap(v=>v.glitch.hits.map(h=>({...h,time:round(h.time+v.start,2)})));
-  let checked=out.reduce((s,v)=>s+v.glitch.checked,0),strongSweeps=sweeps.sort((a,b)=>b.span-a.span).slice(0,12);
-  let vibratos=out.flatMap(v=>v.spectral.vibrato),wahUp=sweeps.filter(v=>v.direction>0).length,wahDown=sweeps.filter(v=>v.direction<0).length,swWindows=new Set(sweeps.map(v=>v.start)).size,wahActive=wahUp>=2&&wahDown>=2&&(swWindows>=2||sweeps.length>=6);
-  base.mix={reverb:{count:tails.length,seconds:tailEstimate,observedDb:tails.length?median(tails.map(v=>v.observedDb)):null,method:decay.length?'strict':'partial'},chorus:collectMotion(out,'chorus'),flanger:collectMotion(out,'flanger'),granular:grainClues(hits),vibrato:{count:vibratos.length,active:vibratos.length>=2,hz:vibratos.length?median(vibratos.map(x=>x.hz)):null,cents:vibratos.length?median(vibratos.map(x=>x.cents)):null},duration:round(n/sr,1),windows:out.map(v=>v.start),windowSeconds:round(span/sr,1),echoWindows:bs.filter(v=>v.echo).length,
+  // Merge overlapping windows on the original timeline before counting passes.
+  let passes=[];
+  for(let s of sweeps.sort((a,b)=>a.start+a.time-b.start-b.time)){
+    let t=s.start+s.time,last=passes.at(-1);
+    if(last&&last.direction===s.direction&&t<=last.end+.08){
+      last.end=Math.max(last.end,t+s.seconds);
+      last.lo=Math.min(last.lo,s.lo);last.hi=Math.max(last.hi,s.hi);
+      last.seconds=round(last.end-last.t,2);
+    }else passes.push({...s,t,end:t+s.seconds});
+  }
+  let strongSweeps=[];
+  for(let v of passes){
+    let last=strongSweeps.at(-1);
+    if(last&&last.direction===v.direction){if(v.hi/v.lo>last.hi/last.lo)strongSweeps[strongSweeps.length-1]=v}
+    else strongSweeps.push(v);
+  }
+  let checked=out.reduce((s,v)=>s+v.glitch.checked,0),vibratos=out.flatMap(v=>v.spectral.vibrato);
+  let wahActive=strongSweeps.some((v,i,a)=>{
+    if(i<3)return false;
+    let group=a.slice(i-3,i+1);
+    return group.every((p,j)=>!j||p.t-group[j-1].t<2.5)&&
+      Math.min(...group.map(p=>p.hi))/Math.max(...group.map(p=>p.lo))>1.14;
+  });
+  base.mix={reverseReverb:summarizeSwells(out),reverb:{count:tails.length,seconds:tailEstimate,observedDb:tails.length?median(tails.map(v=>v.observedDb)):null,method:decay.length?'strict':'partial'},chorus:collectMotion(out,'chorus'),flanger:collectMotion(out,'flanger'),granular:grainClues(hits),vibrato:{count:vibratos.length,active:vibratos.length>=2,hz:vibratos.length?median(vibratos.map(x=>x.hz)):null,cents:vibratos.length?median(vibratos.map(x=>x.cents)):null},duration:round(n/sr,1),windows:out.map(v=>v.start),windowSeconds:round(span/sr,1),echoWindows:bs.filter(v=>v.echo).length,
     distortion:{richPct:round(100*richFrames/Math.max(1,frames),1),highBandPct:median(out.map(v=>v.spectral.highBandPct)),harmonicPct:median(out.map(v=>v.spectral.harmonicPct))},
-    wah:{active:wahActive,count:sweeps.length,lowHz:strongSweeps.length?Math.min(...strongSweeps.map(v=>v.lo)):null,highHz:strongSweeps.length?Math.max(...strongSweeps.map(v=>v.hi)):null,sweepSeconds:strongSweeps.length?median(strongSweeps.map(v=>v.seconds)):null},
+    wah:{active:wahActive,count:strongSweeps.length,lowHz:strongSweeps.length?Math.min(...strongSweeps.map(v=>v.lo)):null,highHz:strongSweeps.length?Math.max(...strongSweeps.map(v=>v.hi)):null,sweepSeconds:strongSweeps.length?median(strongSweeps.map(v=>v.seconds)):null},
     glitch:{count:hits.length,checked,typicalMs:hits.length?median(hits.map(v=>v.ms)):null,minMs:hits.length?Math.min(...hits.map(v=>v.ms)):null,maxMs:hits.length?Math.max(...hits.map(v=>v.ms)):null,examples:hits.sort((a,b)=>b.corr-a.corr).slice(0,8)}};
   return base;
 }
@@ -220,8 +336,8 @@ function mixedCards(m){
  let note='曲全体の特徴からの候補。元の演奏・楽器・ミックスによる変化も含まれ、個別エフェクトの使用は断定できません。';
  return line('歪み・倍音の質感',distort?'候補あり':'証拠不足',distort?'倍音が強い区間あり':'明確な特徴なし',
    '強い高次倍音を含むフレーム '+d.richPct+'% ／ 高域エネルギー '+d.highBandPct+'%。ファズや歪みの候補でもありますが、楽器本来の倍音と区別できません。')+
- line('ワウ・フィルタースイープ',wah?'弱い候補':'証拠不足',wah?w.lowHz+'〜'+w.highHz+' Hz 前後':'明確な動きなし',
-   wah?'共振帯域とスペクトル重心の共通移動 '+w.count+'箇所。移動時間の目安 '+w.sweepSeconds+'秒。これはフィルター中心周波数の実測ではありません。':note)+
+ line('ワウ・フィルタースイープ',wah?'弱い候補':'証拠不足',wah?w.lowHz+'〜'+w.highHz+' Hz 前後':'繰り返す往復を確認できず',
+   wah?'共振帯域と音の重心が同じ方向に動き、往復を検出。移動 '+w.count+'箇所。移動時間の目安 '+w.sweepSeconds+'秒。これはフィルター中心周波数の実測ではありません。':'倍音の切り替わりによる誤判定を減らすため、同じ帯域を滑らかに2往復以上する動きを探します。単発のワウは保留します。')+
  line('グリッチ・スタッター／短い反復',glitch?'候補あり':'証拠不足',glitch?g.minMs+'〜'+g.maxMs+' ms 前後':'短い反復の確証なし',
    glitch?'反復候補 '+g.count+'箇所。断片長の目安 '+g.typicalMs+' ms。グラニュラー処理や演奏自体の反復との区別は未対応。':note)+
  motionCard('コーラス',a.chorus,'長めの遅延成分の移動')+motionCard('フランジャー',a.flanger,'短い遅延成分の移動')+
@@ -236,6 +352,7 @@ function designCandidates(m){let a=m.mix,d=a.distortion,w=a.wah,g=a.glitch;retur
   wah:{candidate:w.active,observedSpectralRangeHz:[w.lowHz,w.highHz],sweepSeconds:w.sweepSeconds,q:null,centerHz:null},
   glitch:{candidate:g.count>=2,observedRepeatRangeMs:[g.minMs,g.maxMs],repeatMs:g.typicalMs,mix:null},
   delay:{candidate:!!m.echo,timeMs:m.echo?.ms??null,feedbackPercent:m.echo?.feedback??null},
+  reverseReverb:a.reverseReverb,
   reverb:{candidate:!!m.decay,decaySeconds:m.decay??null},
   chorus:{candidate:a.chorus.active,observedDelayRangeMs:a.chorus.range,rateHz:null,depthMs:a.chorus.depth},
   flanger:{candidate:a.flanger.active,observedDelayRangeMs:a.flanger.range,rateHz:null,depthMs:a.flanger.depth},
@@ -246,23 +363,65 @@ function designCandidates(m){let a=m.mix,d=a.distortion,w=a.wah,g=a.glitch;retur
 }}
 
 function render(m){
+metrics=m;
 let e=m.echo,dec=m.decay,sat=m.clipPct>.3||m.flatPct>1,mod=m.mod;
 let eq=m.bands[0]+m.bands[1]>65?'低域寄り':m.bands[3]+m.bands[4]>30?'高域寄り':'中域中心';
 settings={real:{delay:e?.ms??0,feedback:e?.feedback===null ? .22 :(e?.feedback??0)/100,wet:e?clamp(e.corr*.8,.12,.4):0,reverb:dec?clamp(dec,.2,4):0,reverbMix:dec ? .18 : 0,drive:0,low:0,high:0,tremolo:0},wild:null};
 let a=m.mix;
 Object.assign(settings.real,{drive:a.distortion.richPct>=10?5:0,tremolo:mod?.hz||0,vibrato:a.vibrato.active?a.vibrato:null,chorus:a.chorus.active?a.chorus:null,flanger:a.flanger.active?a.flanger:null,wah:a.wah.active?a.wah:null,grain:a.granular.active?a.granular.typical:a.glitch.count>=2?a.glitch.typicalMs:0});
 settings.wild={...settings.real,delay:e?Math.min(1800,Math.round(e.ms*1.5)):380,feedback:.45,wet:.3,reverb:dec?Math.min(4,dec*1.5):2,reverbMix:.3,drive:12,tremolo:mod?.hz??3.5,grain:settings.real.grain||85};
+settings.normal={...settings.real};
+$('rise').value=String(clamp(a.reverseReverb.riseSeconds||.9,.05,10));
+$('revMode').value='auto';$('wetRev').value='65';
+setReverse();
 $('result').classList.remove('muted');$('result').innerHTML=
 line('ディレイ',e?e.strength:'判定保留',e?e.ms+' ms 前後':'明確な反復なし',e?'自己相関 '+e.corr+' / 反復の一致率 '+round(e.support*100)+'%。'+(e.feedback!==null?'反復比からFeedback '+e.feedback+'%を目安に。':'Feedbackは測定不足。試聴では22%。')+' 演奏の反復でも反応します。':'単発音で録ると判定しやすくなります。')+
 line('リバーブ',dec?(m.mix.reverb.method==='partial'?'弱い減衰候補':'減衰を検出'):'判定保留',dec?'減衰時間の目安 '+dec+' 秒':'測定できる残響なし',dec?'局所減衰 '+m.mix.reverb.count+'箇所。自然減衰やサステインも含む推定値で、リバーブ単体の測定ではありません。':'短い打音のあと無音があると測定しやすくなります。')+
+reverseCard(a.reverseReverb)+
 line('録音波形のクリッピング',sat?'波形に平坦化／飽和':'機種・種類は不明',sat?'飽和の可能性':'判定保留','ピーク近傍 '+m.clipPct+'% / 平坦部 '+m.flatPct+'%。入力レベルやコンプでも変化するため、歪み量は断定しません。')+
 line('EQ・音色','実測スペクトル',eq,'録音音の帯域比。元の楽器・マイクによる違いも含むため、EQの設定値は断定しません。')+
 mixedCards(m)+line('トレモロ・周期変動',mod?'振幅の周期候補':'判定保留',mod?mod.hz+' Hz 前後':'規則的な変動なし',mod?'演奏やビートでも検出。音量の周期であり、ビブラートや音程の周期とは別。':'明確な振幅周期が見つかりませんでした。');
 $('metrics').innerHTML='<p>音源 '+m.mix.duration+'秒 ｜ 抽出区間 '+m.mix.windows.length+'箇所（開始 '+m.mix.windows.join(' / ')+'秒）</p><p>解析範囲 '+m.seconds+'秒 ｜ RMS '+m.rmsDb+' dBFS ｜ Peak '+m.peakDb+' dBFS ｜ Crest '+m.crest+' dB</p>'+m.bands.map((v,i)=>'<div class="row"><span>'+['150Hz未満','150–500Hz','500Hz–2kHz','2–5kHz','5kHz以上'][i]+'</span><span>'+v+'%</span></div><div class="meter"><i style="width:'+v+'%"></i></div>').join('');$('more').classList.remove('hidden');buttons()}
 $('analyze').onclick=()=>{if(!buffer)return;$('analyze').disabled=true;$('result').textContent='波形と周波数を解析中…';setTimeout(()=>{try{metrics=analyzeMixed(buffer);render(metrics);status('解析完了（曲全体から複数区間を抽出）')}catch(e){$('result').textContent=e.message;settings=null;buttons()}finally{$('analyze').disabled=false}},40)};
 const demo=$('demo');let demoURL;
+// Increasing diffuse impulse response, convolved by FFT overlap-add.
+function reverseWet(input,sr,seconds,ch){
+ const m=Math.round(seconds*sr),wet=new Float32Array(input.length);
+ let size=2048;while(size<2*m)size*=2;
+ const h=new Float64Array(size),q=new Float64Array(size),a=new Float64Array(size),b=new Float64Array(size);
+ let seed=217+ch*43,lp=0,energy=0;
+ for(let j=0;j<m;j++){
+  seed=seed*16807%2147483647;
+  lp=.58*lp+.42*(seed/2147483647-.5);
+  h[j]=lp*Math.exp(4.6*(j/m-1))*Math.min(1,(m-j)/(sr*.008));
+  energy+=h[j]**2;
+ }
+ for(let i=0;i<m;i++)h[i]/=Math.sqrt(energy);
+ fft(h,q);
+ const block=size-m+1;
+ for(let off=0;off<input.length;off+=block){
+  a.fill(0);b.fill(0);a.set(input.subarray(off,off+block));fft(a,b);
+  for(let j=0;j<size;j++){let t=a[j]*h[j]-b[j]*q[j];b[j]=a[j]*q[j]+b[j]*h[j];a[j]=t}
+  fft(a,b,true);
+  for(let j=0;j<Math.min(size,wet.length-off);j++)wet[j+off]+=a[j];
+ }
+ return wet;
+}
+function setReverse(){
+ if(!settings||!metrics)return;
+ let r=metrics.mix.reverseReverb,mode=$('revMode').value;
+ let on=mode==='only'||(mode!=='off'&&r.candidate);
+ let seconds=clamp(Number($('rise').value)||.9,.05,10),mix=clamp(Number($('wetRev').value)/100);
+ $('riseText').textContent=seconds.toFixed(2)+' 秒';
+ $('mixText').textContent=Math.round(mix*100)+'%';
+ $('revInfo').textContent=on?'再現はリバースリバーブのみ。ほかの候補は重ねません。':'再現は通常設定。逆残響を試すには「リバースのみ」を選択。';
+ settings.real=on?{delay:0,feedback:0,wet:0,reverb:0,reverse:seconds,reverseMix:mix}:{...settings.normal};
+ settings.wild.reverse=on?seconds:0;settings.wild.reverseMix=mix;
+}
+for(let id of ['revMode','rise','wetRev'])$(id).oninput=()=>{setReverse();if(metrics)$('dryStatus').textContent='「再現を試す」で変更を反映'};
+
 function audition(b,p){
- const sr=b.sampleRate,n=Math.min(b.length,15*sr),tail=p?Math.max(p.reverb,p.delay*.005,p.grain ? .5 : 0):0;
+ const sr=b.sampleRate,n=Math.min(b.length,15*sr),tail=p?Math.max(p.reverse||0,p.reverb,p.delay*.005,p.grain ? .5 : 0):0;
  const data=Array.from({length:Math.min(2,b.numberOfChannels)},(_,ch)=>{
   const src=b.getChannelData(ch),out=new Float32Array(n+Math.ceil(sr*tail)),raw=new Float32Array(out.length),delay=new Float32Array(out.length);
   const tap=(a,i)=>{let j=Math.floor(i);return j<0?0:a[j]+((a[j+1]||0)-a[j])*(i-j)};
@@ -286,6 +445,13 @@ function audition(b,p){
     let len=Math.round(sr*(ms+ch*.83)/1000),ring=new Float32Array(len),fb=10**(-3*len/(sr*p.reverb)),lp=0;
     for(let i=0;i<out.length;i++){let j=i%len;lp=.68*ring[j]+.32*lp;ring[j]=delay[i]+lp*fb;out[i]+=lp*p.reverbMix*.45}
   }
+  if(p?.reverse){
+   const wet=reverseWet(out,sr,p.reverse,ch);
+   let dryPower=0,wetPower=0;
+   for(let j=0;j<out.length;j++){dryPower+=out[j]**2;wetPower+=wet[j]**2}
+   const gain=Math.min(5,Math.sqrt(dryPower/Math.max(wetPower,1e-18)));
+   for(let j=0;j<out.length;j++)out[j]=out[j]*(1-p.reverseMix)+wet[j]*gain*p.reverseMix;
+  }
   return out
  });
  let pk=0;for(let a of data)for(let v of a)pk=Math.max(pk,Math.abs(v));
@@ -300,12 +466,12 @@ function play(which){
  let p=which==='dry'?null:settings[which],wav=referenceWav(audition(b,p),0);
  if(demoURL)URL.revokeObjectURL(demoURL);
  demo.src=demoURL=URL.createObjectURL(wav.blob);demo.hidden=false;playingMode=which;
- let fx=['drive','delay','reverb','wah','tremolo','vibrato','chorus','flanger','grain'].filter(k=>p?.[k]);
+ let fx=['reverse','drive','delay','reverb','wah','tremolo','vibrato','chorus','flanger','grain'].filter(k=>p?.[k]).map(k=>k==='reverse'?'逆残響 '+p.reverse+'秒':k);
  $('dryStatus').textContent=which==='dry'?'クリーン音':(which==='real'?'再現の目安':'冒険')+' ｜ '+(fx.join(' / ')||'候補なし・原音');
  let url=demoURL;demo.play().catch(()=>{if(url===demoURL&&playingMode)$('dryStatus').textContent='下のプレーヤーで ▶ を押してください。'})
  }catch(e){$('dryStatus').textContent=e.message}
 }
 demo.onplay=()=>rp.pause();demo.onended=()=>{playingMode=null};demo.onerror=()=>{$('dryStatus').textContent='試聴できません。クリーン音を選び直してください。'};
 $('original').onclick=async()=>{if(!buffer)return;try{if(!rp.paused){rp.pause();return}stopPlay();routeAudio('playback');await rp.play()}catch(e){$('playState').textContent='再生できません：'+e.message}};$('dryPreview').onclick=()=>play('dry');$('real').onclick=()=>play('real');$('wild').onclick=()=>play('wild');$('halt').onclick=stopPlay;
-$('save').onclick=()=>{if(!metrics)return;let b=new Blob([JSON.stringify({version:8,metrics,settings,designCandidates:designCandidates(metrics),notice:'推定候補・試聴用設定。機種や実際の設定を特定したものではない。'},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='Lethe_AUv3_design.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('save').onclick=()=>{if(!metrics)return;let b=new Blob([JSON.stringify({version:10,metrics,settings,designCandidates:designCandidates(metrics),notice:'推定候補・試聴用設定。機種や実際の設定を特定したものではない。'},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='Lethe_AUv3_design.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 </script></body></html>
